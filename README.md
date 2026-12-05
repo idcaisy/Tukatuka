@@ -1,5 +1,8 @@
 # Tukatuka
 
+**Tukatuka** renders a Bases-style image card gallery inside `tuka` code blocks in Obsidian. It supports hotlinked images (http/https) and local vault images, works entirely within the code block — no full-vault scanning and no interference with native Bases. Double-sided cards let you write `front||back` on one line to flip between two images, or put plain text on the back.（中文说明见下方）
+# Tukatuka
+
 在 Obsidian 笔记中用 `tuka` 代码块渲染仿 Bases 风格的图片卡片画廊。
 
 - 独立代码块渲染，**不扫描全库、不侵入原生 Bases**，可在任意笔记多处嵌入
