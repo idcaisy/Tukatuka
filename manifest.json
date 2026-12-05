@@ -1,0 +1,9 @@
+{
+  "id": "tukatuka",
+  "name": "Tukatuka",
+  "version": "0.0.8",
+  "minAppVersion": "1.4.0",
+  "description": "在 tuka 代码块中渲染仿 Bases 风格的图片卡片画廊，支持图床外链，不扫描全库、不侵入原生 Bases。",
+  "author": "少爷",
+  "isDesktopOnly": false
+}

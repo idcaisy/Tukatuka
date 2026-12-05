@@ -1,0 +1,314 @@
+/* ============ Image Card Block ============ */
+
+/* 网格布局：
+   - 轨道最小宽度取 max(--icb-min, 每行上限均分值)
+   - --icb-cols 只封顶不硬凑：笔记宽度能放下的列数不足时，自然按 --icb-min 换行 */
+.image-card-gallery {
+	--icb-gap: 12px;
+	display: grid;
+	gap: var(--icb-gap);
+	margin: 1em 0;
+	grid-template-columns: repeat(
+		auto-fill,
+		minmax(
+			max(
+				var(--icb-min, 160px),
+				calc((100% - var(--icb-gap) * (var(--icb-cols, 9999) - 1)) / var(--icb-cols, 9999))
+			),
+			1fr
+		)
+	);
+}
+
+/* ---- 卡片 ---- */
+.image-card {
+	border: 1px solid var(--background-modifier-border, var(--background-modifier-border-hover));
+	border-radius: var(--radius-m, 8px);
+	background: var(--background-secondary);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.image-card:hover {
+	box-shadow: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, 0.15));
+	transform: translateY(-2px);
+}
+
+/* ---- 图片区：默认固定高度 + cover 裁切 ---- */
+.image-card-img {
+	height: 160px;
+	background: var(--background-primary);
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	position: relative; /* 翻转按钮定位 + 3D 透视原点（Tukatuka） */
+	perspective: 600px;
+}
+
+.image-card-img img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+/* ---- 可跳转笔记的卡片 ---- */
+.image-card-img--note {
+	cursor: pointer;
+}
+
+.image-card-img--note:hover img {
+	opacity: 0.85;
+}
+
+/* ---- 加载失败占位：不破坏布局 ---- */
+.image-card-fallback {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	user-select: none;
+}
+
+/* ---- 底部信息区 ---- */
+.image-card-info {
+	padding: 8px 10px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	border-top: 1px solid var(--background-modifier-border, rgba(128, 128, 128, 0.2));
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ---- 待办标题（v0.0.7）：勾选框 + 文字横排，文字超长省略 ---- */
+.image-card-info--todo {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.image-card-info--todo input[type="checkbox"] {
+	margin: 0;
+	flex: 0 0 auto;
+	cursor: pointer;
+}
+
+.image-card-info--todo .icb-todo-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---- 错误 / 空内容提示 ---- */
+.image-card-error {
+	padding: 8px 10px;
+	color: var(--text-error, #e5484d);
+	font-size: var(--font-ui-small);
+}
+
+.image-card-empty {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: 8px 0;
+	user-select: none;
+}
+
+/* ---- 卡片编辑弹窗（添加/修改共用）：输入框拉满宽度 ---- */
+.icb-add-modal input[type="text"] {
+	width: 100%;
+}
+
+/* ---- 卡片编辑弹窗：字段独占一行、名称后括号灰字提示 ---- */
+.icb-add-modal .setting-item.icb-field {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+}
+
+.icb-add-modal .setting-item.icb-field .setting-item-control {
+	width: 100%;
+}
+
+.icb-field-hint {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: normal;
+}
+
+/* ---- 卡片编辑弹窗：说明文字与按钮同行，位于「取消」之前 ---- */
+.icb-add-modal .setting-item:last-child .setting-item-control {
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.icb-btn-hint {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* ============ 双面卡翻转（Tukatuka） ============ */
+
+/* 翻转容器：占满图片区，3D 空间内旋转 */
+.icb-flip {
+	position: absolute;
+	inset: 0;
+	transform-style: preserve-3d;
+	transition: transform 0.5s ease;
+}
+
+.icb-flip.is-flipped {
+	transform: rotateY(180deg);
+}
+
+/* 正反面：背面藏后，正面朝前 */
+.icb-flip-face {
+	position: absolute;
+	inset: 0;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--background-primary);
+}
+
+.icb-flip-face img {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.icb-flip-face--back {
+	transform: rotateY(180deg);
+}
+
+/* 文字背面（v0.0.8）：居中排版、自动换行、超长滚动、文字可选中复制 */
+.icb-flip-face--text {
+	padding: 10px 12px;
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	line-height: 1.6;
+}
+
+.icb-back-text {
+	overflow-y: auto;
+	max-height: 100%;
+	word-break: break-word;
+	user-select: text;
+}
+
+/* 右上角翻转按钮：悬停卡片时浮现 */
+.icb-flip-btn {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 2;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.45);
+	color: #fff;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+.icb-flip-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+.image-card:hover .icb-flip-btn {
+	opacity: 1;
+}
+
+/* ============ 从属性批量添加弹窗（v0.0.3，仿 Bases 筛选界面） ============ */
+
+.icb-batch-modal .icb-batch-mode {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0 6px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* 条件行：属性名 / 操作符 / 值 / 删除，横排均分 */
+.icb-batch-modal .icb-batch-filters {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.icb-batch-modal .icb-filter-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.icb-batch-modal .icb-filter-row .dropdown {
+	flex: 0 1 38%;
+	min-width: 0;
+}
+
+.icb-batch-modal .icb-filter-row input[type="text"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.icb-batch-modal .icb-filter-del {
+	flex: 0 0 auto;
+	background: none;
+	border: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	padding: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.icb-batch-modal .icb-filter-del:hover {
+	color: var(--text-error);
+}
+
+/* 「+ 添加筛选」：无边框文字按钮 */
+.icb-batch-modal .icb-batch-addbtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 4px 0 10px;
+	padding: 2px 6px;
+	background: none;
+	border: none;
+	color: var(--text-accent);
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+}
+
+.icb-batch-modal .icb-batch-addbtn:hover {
+	text-decoration: underline;
+}
+
+/* 预览行：匹配/提取/新图统计 */
+.icb-batch-modal .icb-batch-preview {
+	margin: 8px 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.icb-batch-modal .icb-batch-empty {
+	color: var(--text-muted);
+	padding: 8px 0;
+}
